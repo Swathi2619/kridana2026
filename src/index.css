@@ -44,3 +44,14 @@ html {
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* Chrome, Safari */
 }
+.fc-col-header-cell {
+  border: 1px solid #e5e7eb !important;
+}
+
+.fc-theme-standard th {
+  padding: 10px 0 !important;
+}
+
+.fc-scrollgrid {
+  border: none !important;
+}

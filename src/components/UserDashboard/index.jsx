@@ -4,7 +4,7 @@ import { signOut } from "firebase/auth";
 import { auth, db } from "../../firebase";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
-
+import BookingsPage from "./BookingsPage";
 import {
   collection,
   query,
@@ -37,6 +37,7 @@ import PrivacyPolicy from "../../pages/Privacy";
 import ChatBoxTS from "./ChatBoxTS";
 import UserMyAccount from "./UserMyAccount";
 import { useSelectedStudent } from "../../context/SelectedStudentContext";
+import UserCancelBookingPage from "./UserCancelBookingPage";
 /* ============================= 
    SIDEBAR ITEMS
 ============================= */
@@ -65,7 +66,12 @@ const trainerStudentSidebarItems = [
   "Fee Details",
 ];
 
-const otherUserSidebarItems = ["My Account", "Log Out"];
+const otherUserSidebarItems = [
+  "Bookings",
+  "Cancel Booking",
+  "My Account",
+  "Log Out",
+];
 const SettingsItems = ["Customer Policy", "Privacy Policy", "Logout"];
 /* ============================= 
    WELCOME SCREEN
@@ -374,6 +380,10 @@ const UserDashboard = () => {
         return <Timetables />;
       case "Chat Box":
         return <ChatBox />;
+        case "Bookings":
+  return <BookingsPage />;
+  case "Cancel Booking":
+  return <UserCancelBookingPage />;
       case "TrainerDashboard":
         return <TrainerDashboard />;
       case "Time Tables":

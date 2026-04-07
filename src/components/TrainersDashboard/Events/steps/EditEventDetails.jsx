@@ -191,11 +191,19 @@ const onlyAlphabets = (value) => {
               Select Event
             </option>
 
-            {events.map((ev) => (
-              <option key={ev.id} value={ev.id}>
-                {ev.basicInfo?.eventName}
-              </option>
-            ))}
+{events
+  .filter((ev) => ev.basicInfo?.eventName?.trim()) // remove empty/space values
+  .sort((a, b) =>
+    a.basicInfo.eventName
+      .trim()
+      .toLowerCase()
+      .localeCompare(b.basicInfo.eventName.trim().toLowerCase())
+  ) // sort A-Z
+  .map((ev) => (
+    <option key={ev.id} value={ev.id}>
+      {ev.basicInfo.eventName.trim()}
+    </option>
+  ))}
           </select>
         </div>
         <h2 className="text-xl font-semibold mb-6">Edit Event Details</h2>

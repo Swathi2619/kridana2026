@@ -60,7 +60,7 @@ const PricingTransparency = ({ setStep }) => {
   /* ================================
      🔹 HANDLE CHANGE
   ================================= */
- const handleChange = (e) => {
+const handleChange = (e) => {
   const { name, value } = e.target;
 
   // ✅ Allow only numbers for specific fields
@@ -69,8 +69,29 @@ const PricingTransparency = ({ setStep }) => {
     name === "registrationFees" ||
     name === "uniformCost"
   ) {
-    // Allow only digits (no letters)
     if (!/^\d*$/.test(value)) return;
+  }
+
+  // ✅ Payment Methods: Only alphabets, space and "/"
+  if (name === "paymentMethods") {
+    if (!/^[A-Za-z/ ]*$/.test(value)) return;
+
+    // Auto capitalize first letter of each word
+    const formattedValue = value.replace(/\b\w/g, (char) =>
+      char.toUpperCase()
+    );
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: formattedValue,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+
+    return;
   }
 
   setFormData((prev) => ({

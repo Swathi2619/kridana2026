@@ -31,6 +31,13 @@ const Landing = () => {
   const [trainers, setTrainers] = useState([]);
   const [institutes, setInstitutes] = useState([]);
   const [reels, setReels] = useState([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+const slides = [
+  "/images/slide1.jpg",
+  "/images/slide2.jpg",
+  "/images/slide3.jpg",
+];
   const [userLocation, setUserLocation] = useState(null);
 
   /* ================= AUTH ================= */
@@ -119,6 +126,17 @@ const Landing = () => {
 
     fetchReels();
   }, []);
+const nextSlide = () => {
+  if (currentSlide < slides.length - 1) {
+    setCurrentSlide(currentSlide + 1);
+  }
+};
+
+const prevSlide = () => {
+  if (currentSlide > 0) {
+    setCurrentSlide(currentSlide - 1);
+  }
+};
 
   return (
     <div className="w-full font-sans">
@@ -128,56 +146,46 @@ const Landing = () => {
       {/* ================================================= */}
       {/* ================= HERO SECTION =================== */}
       {/* ================================================= */}
-      <section className="bg-black text-white px-6 md:px-20 h-[65vh] flex flex-col md:flex-row items-center justify-between gap-10 overflow-hidden">
-        {/* TEXT SECTION */}
-        <div className="w-full md:w-3/5">
-          <h1 className="text-4xl md:text-5xl font-bold leading-[1.35] md:leading-[1.3]">
-            Connecting Trainers, Institutes & Learners Through Sports & Growth
-          </h1>
+     <section className="w-full bg-white">
 
-          <p className="mt-6 text-gray-300 text-lg max-w-lg">
-            Empowering Sports Institutes & Trainers to Manage, Grow & Succeed.
-          </p>
+  <div className="relative w-full max-w-[1440px] h-[500px] mx-auto overflow-hidden">
 
-          <div className="mt-8 grid grid-cols-2 gap-6 max-w-2xl">
-            <button className="border border-orange-500 px-6 py-3 rounded-md text-orange-500">
-              Manage & Engage Seamlessly
-            </button>
+    {slides.map((img, index) => (
+      <img
+        key={index}
+        src={img}
+        alt="slide"
+        className={`absolute w-full h-full object-cover transition-opacity duration-1000 ${
+          index === currentSlide ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    ))}
+{/* Left Arrow */}
+{currentSlide > 0 && (
+  <button
+    onClick={prevSlide}
+    className="absolute left-5 top-1/2 -translate-y-1/2 
+               bg-black/40 text-white w-10 h-10 rounded-full 
+               flex items-center justify-center hover:bg-black/70 transition"
+  >
+    &#10094;
+  </button>
+)}
 
-            <button className="border border-orange-500 px-6 py-3 rounded-md text-orange-500">
-              Grow & Scale Your Business
-            </button>
+{/* Right Arrow */}
+{currentSlide < slides.length - 1 && (
+  <button
+    onClick={nextSlide}
+    className="absolute right-5 top-1/2 -translate-y-1/2 
+               bg-black/40 text-white w-10 h-10 rounded-full 
+               flex items-center justify-center hover:bg-black/70 transition"
+  >
+    &#10095;
+  </button>
+)}
+  </div>
 
-            <button className="col-span-2 justify-self-center border border-orange-500 px-6 py-3 rounded-md text-orange-500">
-              Create & Showcase Your Profile
-            </button>
-          </div>
-        </div>
-
-        {/* IMAGE SECTION */}
-        <div className="w-full md:w-2/5 relative flex justify-center items-end">
-          {/* Orange Circle */}
-          <div
-            className="absolute 
-      w-[200px] h-[200px] 
-      md:w-[340px] md:h-[340px] 
-      bg-orange-500 
-      rounded-full 
-      right-4"
-          ></div>
-
-          <img
-            src="/images/hero.png"
-            alt="Hero"
-            className="relative z-10 
-    h-[60vh] 
-    md:h-[80vh] 
-    w-auto 
-    object-contain
-    translate-y-8 md:translate-y-12"
-          />
-        </div>
-      </section>
+</section>
 
       {/* ================================================= */}
       {/* ================= DOMAINS SECTION ================= */}
@@ -283,15 +291,7 @@ const Landing = () => {
 
       {/* ================= ADS SECTION ================= */}
 
-      <section className="py-6">
-        <div className="max-w-5xl mx-auto px-6">
-          <img
-            src="/images/ad-banner.jpg"
-            alt="Advertisement"
-            className="w-full h-auto"
-          />
-        </div>
-      </section>
+      
 
       {/* ================================================= */}
       {/* ================= TOP TRAINERS =================== */}
@@ -304,35 +304,33 @@ const Landing = () => {
 
           {/* Filter Buttons */}
           <div className="flex gap-3">
-<button
-  onClick={() => setMode("top")}
-  className={`px-4 py-2 rounded-md flex items-center gap-2 ${
-    mode === "top"
-      ? "bg-orange-500 text-white"
-      : "border border-orange-500 text-orange-500"
-  }`}
->
-<svg
-  className="w-4 h-4 text-yellow-400"
-  fill="currentColor"
-  viewBox="0 0 20 20"
->
-  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.955a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.45a1 1 0 00-.364 1.118l1.287 3.955c.3.921-.755 1.688-1.538 1.118l-3.37-2.45a1 1 0 00-1.175 0l-3.37 2.45c-.783.57-1.838-.197-1.538-1.118l1.287-3.955a1 1 0 00-.364-1.118l-3.37-2.45c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.955z" />
-</svg>
-  Top Rated
-</button>
+            <button
+              onClick={() => setMode("top")}
+              className={`px-4 py-2 rounded-md flex items-center gap-2 ${mode === "top"
+                  ? "bg-orange-500 text-white"
+                  : "border border-orange-500 text-orange-500"
+                }`}
+            >
+              <svg
+                className="w-4 h-4 text-yellow-400"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.955a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.45a1 1 0 00-.364 1.118l1.287 3.955c.3.921-.755 1.688-1.538 1.118l-3.37-2.45a1 1 0 00-1.175 0l-3.37 2.45c-.783.57-1.838-.197-1.538-1.118l1.287-3.955a1 1 0 00-.364-1.118l-3.37-2.45c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.955z" />
+              </svg>
+              Top Rated
+            </button>
 
-<button
-  onClick={() => setMode("nearby")}
-  className={`px-4 py-2 rounded-md flex items-center gap-2 ${
-    mode === "nearby"
-      ? "bg-orange-500 text-white"
-      : "border border-orange-500 text-orange-500"
-  }`}
->
-  <img src="/location-icon.png" className="w-4 h-4" alt="location" />
-  Near Me
-</button>
+            <button
+              onClick={() => setMode("nearby")}
+              className={`px-4 py-2 rounded-md flex items-center gap-2 ${mode === "nearby"
+                  ? "bg-orange-500 text-white"
+                  : "border border-orange-500 text-orange-500"
+                }`}
+            >
+              <img src="/location-icon.png" className="w-4 h-4" alt="location" />
+              Near Me
+            </button>
           </div>
         </div>
 
@@ -340,27 +338,27 @@ const Landing = () => {
         <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-8">
           {(mode === "top"
             ? [...trainers].sort(
-                (a, b) => Number(b.rating || 0) - Number(a.rating || 0),
-              )
+              (a, b) => Number(b.rating || 0) - Number(a.rating || 0),
+            )
             : userLocation
               ? trainers
-                  .filter(
-                    (t) =>
-                      t.latitude !== undefined &&
-                      t.longitude !== undefined &&
-                      t.latitude !== null &&
-                      t.longitude !== null,
-                  )
-                  .map((t) => ({
-                    ...t,
-                    distance: getDistance(
-                      userLocation.lat,
-                      userLocation.lng,
-                      Number(t.latitude),
-                      Number(t.longitude),
-                    ),
-                  }))
-                  .sort((a, b) => a.distance - b.distance)
+                .filter(
+                  (t) =>
+                    t.latitude !== undefined &&
+                    t.longitude !== undefined &&
+                    t.latitude !== null &&
+                    t.longitude !== null,
+                )
+                .map((t) => ({
+                  ...t,
+                  distance: getDistance(
+                    userLocation.lat,
+                    userLocation.lng,
+                    Number(t.latitude),
+                    Number(t.longitude),
+                  ),
+                }))
+                .sort((a, b) => a.distance - b.distance)
               : []
           )
             .slice(0, 3)
@@ -370,7 +368,7 @@ const Landing = () => {
                 className="rounded-xl overflow-hidden border border-orange-400 shadow-sm bg-white"
               >
                 {/* Image */}
-              <div className="h-72 w-full bg-white overflow-hidden">
+                <div className="h-72 w-full bg-white overflow-hidden">
                   <img
                     src={t.profileImageUrl || "/images/default-avatar.png"}
                     alt={t.trainerName}
@@ -386,10 +384,20 @@ const Landing = () => {
                       {t.firstName} {t.lastName}
                     </h3>
 
-                    <p className="text-sm text-gray-500">
-                      {t.category || "No Category"} –{" "}
-                      {t.subCategory || "No Subcategory"}
-                    </p>
+                    {/* ✅ CATEGORY TAGS LIKE INSTITUTES */}
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {t.category && (
+                        <span className="px-3 py-1 text-xs border border-orange-400 text-orange-500 rounded-full">
+                          {t.category}
+                        </span>
+                      )}
+
+                      {t.subCategory && (
+                        <span className="px-3 py-1 text-xs border border-orange-400 text-orange-500 rounded-full">
+                          {t.subCategory}
+                        </span>
+                      )}
+                    </div>
                     {t.distance && (
                       <p className="text-xs text-gray-500 mt-1">
                         {t.distance.toFixed(1)} km away
@@ -434,35 +442,33 @@ const Landing = () => {
           <h2 className="text-3xl md:text-4xl font-bold">Top Institutes</h2>
 
           <div className="flex gap-3">
-<button
-  onClick={() => setInstituteMode("top")}
-  className={`px-4 py-2 rounded-md flex items-center gap-2 ${
-    instituteMode === "top"
-      ? "bg-orange-500 text-white"
-      : "border border-orange-500 text-orange-500"
-  }`}
->
-<svg
-  className="w-4 h-4 text-yellow-400"
-  fill="currentColor"
-  viewBox="0 0 20 20"
->
-  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.955a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.45a1 1 0 00-.364 1.118l1.287 3.955c.3.921-.755 1.688-1.538 1.118l-3.37-2.45a1 1 0 00-1.175 0l-3.37 2.45c-.783.57-1.838-.197-1.538-1.118l1.287-3.955a1 1 0 00-.364-1.118l-3.37-2.45c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.955z" />
-</svg>
-  Top Rated
-</button>
+            <button
+              onClick={() => setInstituteMode("top")}
+              className={`px-4 py-2 rounded-md flex items-center gap-2 ${instituteMode === "top"
+                  ? "bg-orange-500 text-white"
+                  : "border border-orange-500 text-orange-500"
+                }`}
+            >
+              <svg
+                className="w-4 h-4 text-yellow-400"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.955a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.45a1 1 0 00-.364 1.118l1.287 3.955c.3.921-.755 1.688-1.538 1.118l-3.37-2.45a1 1 0 00-1.175 0l-3.37 2.45c-.783.57-1.838-.197-1.538-1.118l1.287-3.955a1 1 0 00-.364-1.118l-3.37-2.45c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.955z" />
+              </svg>
+              Top Rated
+            </button>
 
-<button
-  onClick={() => setInstituteMode("nearby")}
-  className={`px-4 py-2 rounded-md flex items-center gap-2 ${
-    instituteMode === "nearby"
-      ? "bg-orange-500 text-white"
-      : "border border-orange-500 text-orange-500"
-  }`}
->
-  <img src="/location-icon.png" className="w-4 h-4" alt="location" />
-  Near Me
-</button>
+            <button
+              onClick={() => setInstituteMode("nearby")}
+              className={`px-4 py-2 rounded-md flex items-center gap-2 ${instituteMode === "nearby"
+                  ? "bg-orange-500 text-white"
+                  : "border border-orange-500 text-orange-500"
+                }`}
+            >
+              <img src="/location-icon.png" className="w-4 h-4" alt="location" />
+              Near Me
+            </button>
           </div>
         </div>
 
@@ -470,27 +476,27 @@ const Landing = () => {
         <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-8">
           {(instituteMode === "top"
             ? [...institutes].sort(
-                (a, b) => Number(b.rating || 0) - Number(a.rating || 0),
-              )
+              (a, b) => Number(b.rating || 0) - Number(a.rating || 0),
+            )
             : userLocation
               ? institutes
-                  .filter(
-                    (i) =>
-                      i.latitude !== undefined &&
-                      i.longitude !== undefined &&
-                      i.latitude !== null &&
-                      i.longitude !== null,
-                  )
-                  .map((i) => ({
-                    ...i,
-                    distance: getDistance(
-                      userLocation.lat,
-                      userLocation.lng,
-                      Number(i.latitude),
-                      Number(i.longitude),
-                    ),
-                  }))
-                  .sort((a, b) => a.distance - b.distance)
+                .filter(
+                  (i) =>
+                    i.latitude !== undefined &&
+                    i.longitude !== undefined &&
+                    i.latitude !== null &&
+                    i.longitude !== null,
+                )
+                .map((i) => ({
+                  ...i,
+                  distance: getDistance(
+                    userLocation.lat,
+                    userLocation.lng,
+                    Number(i.latitude),
+                    Number(i.longitude),
+                  ),
+                }))
+                .sort((a, b) => a.distance - b.distance)
               : []
           )
             .slice(0, 3)
@@ -500,7 +506,7 @@ const Landing = () => {
                 className="bg-white rounded-2xl overflow-hidden shadow-md border border-orange-400 hover:shadow-xl transition"
               >
                 {/* Image */}
-              <div className="h-64 w-full overflow-hidden bg-white">
+                <div className="h-64 w-full overflow-hidden bg-white">
                   <img
                     src={
                       i.profileImageUrl && !i.profileImageUrl.endsWith(".mp4")
@@ -518,14 +524,14 @@ const Landing = () => {
                   <div>
                     <h3 className="font-bold text-lg">{i.instituteName}</h3>
 
-                <p className="text-sm text-gray-500 mt-1 flex items-center gap-1">
-  <img
-    src="/location-icon.png"
-    className="w-4 h-4"
-    alt="location"
-  />
-  {i.city || "Unknown"}, {i.state || ""}
-</p>
+                    <p className="text-sm text-gray-500 mt-1 flex items-center gap-1">
+                      <img
+                        src="/location-icon.png"
+                        className="w-4 h-4"
+                        alt="location"
+                      />
+                      {i.city || "Unknown"}, {i.state || ""}
+                    </p>
 
                     {i.distance && (
                       <p className="text-xs text-gray-500 mt-1">

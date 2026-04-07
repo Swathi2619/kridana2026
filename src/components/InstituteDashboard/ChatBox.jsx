@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { MoreVertical, Smile, Send, Mic } from "lucide-react";
 import { db, auth } from "../../firebase";
 import {
@@ -23,6 +23,13 @@ const ChatBox = () => {
   const [activeTab, setActiveTab] = useState("chats");
   const [screen, setScreen] = useState("chat");
   const [showMenu, setShowMenu] = useState(false);
+const [timerInterval, setTimerInterval] = useState(null);
+const [audioLevel, setAudioLevel] = useState(0);
+const [audioContext, setAudioContext] = useState(null);
+const [analyser, setAnalyser] = useState(null);
+const [audioData, setAudioData] = useState([]);
+const [recordTime, setRecordTime] = useState(0);
+const timerRef = useRef(null);
 
   const [user, setUser] = useState(null);
   const [instituteId, setInstituteId] = useState(null);
@@ -76,8 +83,6 @@ const ChatBox = () => {
             orderBy("createdAt", "asc"),
           ),
         );
-
-
 
         // check if any message is from non-institute/non-self user
         msgsSnap.docs.forEach((m) => {
@@ -304,7 +309,6 @@ const ChatBox = () => {
       setActiveChatName(target.name || "Chat");
       setMessages([]);
       setScreen("chat");
-
     } catch (err) {
       console.error("Start chat error:", err);
     }
@@ -367,62 +371,84 @@ const ChatBox = () => {
 
     setText("");
   };
-  const handleMic = async () => {
-    if (!activeChat?.id) {
-      alert("Open a chat first");
-      return;
-    }
+const handleMic = async () => {
+  if (!activeChat?.id) {
+    alert("Open a chat first");
+    return;
+  }
 
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        alert("Microphone not supported in this browser");
-        return;
-      }
+  try {
+    if (!isRecording) {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 
-      if (!isRecording) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // 🎧 Audio Context for waveform
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const analyserNode = audioCtx.createAnalyser();
+      const source = audioCtx.createMediaStreamSource(stream);
 
-        const recorder = new MediaRecorder(stream);
-        const chunks = [];
+      source.connect(analyserNode);
+      analyserNode.fftSize = 256;
 
-        recorder.ondataavailable = (event) => {
-          chunks.push(event.data);
-        };
+      setAudioContext(audioCtx);
+      setAnalyser(analyserNode);
 
-        recorder.onstop = async () => {
-          const blob = new Blob(chunks, { type: "audio/webm" });
+      const recorder = new MediaRecorder(stream);
+      const chunks = [];
 
-          const audioURL = URL.createObjectURL(blob);
+      recorder.ondataavailable = (e) => chunks.push(e.data);
 
-          await addDoc(collection(db, "chats", activeChat.id, "messages"), {
-            audio: audioURL,
-            senderId: user.uid,
-            createdAt: serverTimestamp(),
-            readBy: [user.uid],
-          });
+      recorder.onstop = async () => {
+        clearInterval(timerRef.current);
+        const blob = new Blob(chunks, { type: "audio/webm" });
+        const audioURL = URL.createObjectURL(blob);
 
-          await updateDoc(doc(db, "chats", activeChat.id), {
-            lastMessage: "🎤 Voice message",
-            lastAt: serverTimestamp(),
-          });
-        };
+        await addDoc(collection(db, "chats", activeChat.id, "messages"), {
+          audio: audioURL,
+          senderId: user.uid,
+          createdAt: serverTimestamp(),
+          readBy: [user.uid],
+        });
 
-        recorder.start();
-        setMediaRecorder(recorder);
-        setIsRecording(true);
+        if (audioCtx) audioCtx.close();
+      };
+recorder.start();
+setMediaRecorder(recorder);
+setIsRecording(true);
 
-        console.log("Recording started 🎤");
-      } else {
-        if (mediaRecorder) {
-          mediaRecorder.stop();
-        }
-        setIsRecording(false);
-      }
-    } catch (error) {
-      console.error("Mic error:", error);
-      alert("Microphone permission denied or not available.");
-    }
+// ✅ START TIMER HERE
+setRecordTime(0);
+timerRef.current = setInterval(() => {
+  setRecordTime((prev) => prev + 1);
+}, 1000);
+    } else {
+  mediaRecorder.stop();
+  clearInterval(timerRef.current); // ✅ stop timer
+  setIsRecording(false);
+}
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+useEffect(() => {
+  if (!isRecording || !analyser) return;
+
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+
+  const animate = () => {
+    analyser.getByteFrequencyData(dataArray);
+
+    // Take first 40 values (for bars)
+    const sliced = Array.from(dataArray.slice(0, 40));
+
+    setAudioData(sliced);
+
+    requestAnimationFrame(animate);
   };
+
+  animate();
+}, [isRecording, analyser]);
   /* ================= AUTO READ ================= */
   useEffect(() => {
     if (!activeChat?.id || !user) return;
@@ -516,7 +542,6 @@ const ChatBox = () => {
       setGroupName("");
       setSelectedMembers([]);
       setScreen("chat");
-
     } catch (error) {
       console.error("Create group error:", error);
     }
@@ -561,8 +586,8 @@ const ChatBox = () => {
               setScreen("chat");
             }}
             className={`px-5 py-1 rounded-full text-sm font-medium ${activeTab === "chats"
-              ? "bg-orange-500 text-white"
-              : "bg-white border"
+                ? "bg-orange-500 text-white"
+                : "bg-white border"
               }`}
           >
             Chats
@@ -574,8 +599,8 @@ const ChatBox = () => {
               setScreen("chat");
             }}
             className={`px-5 py-1 rounded-full text-sm font-medium ${activeTab === "group"
-              ? "bg-orange-500 text-white"
-              : "bg-white border"
+                ? "bg-orange-500 text-white"
+                : "bg-white border"
               }`}
           >
             Group
@@ -592,65 +617,67 @@ const ChatBox = () => {
               className="cursor-pointer"
             />
 
-           {showMenu && (
-  <div className="absolute right-0 mt-2 w-56 bg-white shadow-lg rounded-xl border z-50 overflow-hidden">
+            {showMenu && (
+              <div className="absolute right-0 mt-2 w-56 bg-white shadow-lg rounded-xl border z-50 overflow-hidden">
+                {/* CREATE GROUP */}
+                <button
+                  onClick={() => {
+                    setScreen("createGroup");
+                    setShowMenu(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-100 text-sm"
+                >
+                  <span className="w-5 h-5 flex items-center justify-center text-black text-[24px] font-bold leading-none">
+                    +
+                  </span>
+                  <span>Create Group</span>
+                </button>
 
-    {/* CREATE GROUP */}
-   <button
-  onClick={() => {
-    setScreen("createGroup");
-    setShowMenu(false);
-  }}
-  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-100 text-sm"
->
-  <span className="w-5 h-5 flex items-center justify-center text-black text-[24px] font-bold leading-none">
-  +
-</span>
-  <span>Create Group</span>
-</button>
+                {activeChat?.type === "group" && (
+                  <>
+                    {/* VIEW PARTICIPANTS */}
+                    <button
+                      onClick={() => {
+                        setScreen("participants");
+                        setShowMenu(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-100 text-sm"
+                    >
+                      <img
+                        src="/contact.png"
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span>View Participants</span>
+                    </button>
 
-    {activeChat?.type === "group" && (
-      <>
-        {/* VIEW PARTICIPANTS */}
-        <button
-          onClick={() => {
-            setScreen("participants");
-            setShowMenu(false);
-          }}
-          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-100 text-sm"
-        >
-        <img src="/contact.png" className="w-4 h-4 object-contain" />
-          <span>View Participants</span>
-        </button>
+                    {isAdmin() && (
+                      <>
+                        {/* RENAME GROUP */}
+                        <button
+                          onClick={() => {
+                            setRenameValue(activeChatName);
+                            setShowMenu(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-100 text-sm"
+                        >
+                          <img src="/edit-icon.png" className="w-5 h-5" />
+                          <span>Rename Group</span>
+                        </button>
 
-        {isAdmin() && (
-          <>
-            {/* RENAME GROUP */}
-            <button
-              onClick={() => {
-                setRenameValue(activeChatName);
-                setShowMenu(false);
-              }}
-              className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-100 text-sm"
-            >
-              <img src="/edit-icon.png" className="w-5 h-5" />
-              <span>Rename Group</span>
-            </button>
-
-            {/* DELETE GROUP */}
-            <button
-              onClick={deleteGroup}
-              className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 text-sm text-red-600"
-            >
-              <img src="/delete-icon.png" className="w-5 h-5" />
-              <span>Delete Group</span>
-            </button>
-          </>
-        )}
-      </>
-    )}
-  </div>
-)}
+                        {/* DELETE GROUP */}
+                        <button
+                          onClick={deleteGroup}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 text-sm text-red-600"
+                        >
+                          <img src="/delete-icon.png" className="w-5 h-5" />
+                          <span>Delete Group</span>
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -687,6 +714,7 @@ const ChatBox = () => {
             <h3 className="font-semibold mt-2">Students</h3>
             {users
               .filter((u) => u.role === "student")
+              .sort((a, b) => a.name.localeCompare(b.name))
               .map((u) => (
                 <label key={u.uid} className="flex items-center gap-2">
                   <input
@@ -706,6 +734,7 @@ const ChatBox = () => {
             <h3 className="font-semibold mt-4">Trainers</h3>
             {users
               .filter((u) => u.role === "trainer")
+              .sort((a, b) => a.name.localeCompare(b.name))
               .map((u) => (
                 <label key={u.uid} className="flex items-center gap-2">
                   <input
@@ -782,8 +811,6 @@ const ChatBox = () => {
                         </audio>
                       )}
 
-                    
-
                       {m.readBy?.length > 1 && (
                         <span className="text-[10px] opacity-80 text-right">
                           ✓✓
@@ -820,24 +847,65 @@ const ChatBox = () => {
             </div>
 
             <div className="px-4 pb-4">
-              <div className="flex items-center gap-3 border rounded-full px-4 py-2 bg-white">
-                <Smile className="w-5 h-5 text-gray-500" />
-                <input
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Type message..."
-                  className="flex-1 outline-none text-sm"
-                />
-                <Send
-                  onClick={sendMessage}
-                  className="w-5 h-5 text-orange-500 cursor-pointer"
-                />
-                <Mic
-                  onClick={handleMic}
-                  className={`w-5 h-5 cursor-pointer ${isRecording ? "text-red-500" : "text-gray-600"
-                    }`}
-                />
-              </div>
+<div className="px-4 pb-4">
+  {isRecording ? (
+    <div className="flex items-center justify-between bg-orange-100 border border-orange-400 rounded-full px-4 py-2">
+      
+      {/* Recording indicator */}
+      <div className="flex items-center gap-2">
+        <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+        <span className="text-sm font-medium">Recording...</span>
+      </div>
+
+<div className="flex-1 mx-4 flex items-end gap-[2px] h-8 overflow-hidden">
+  {audioData.map((value, i) => (
+    <div
+      key={i}
+      className="w-[3px] bg-gray-500 rounded-full transition-all duration-75"
+      style={{
+        height: `${Math.min(28, Math.max(6, value / 2))}px`,
+      }}
+    ></div>
+  ))}
+</div>
+
+      {/* Timer */}
+      <span className="text-sm font-semibold w-[50px] text-right">
+        {Math.floor(recordTime / 60)
+          .toString()
+          .padStart(2, "0")}
+        :
+        {(recordTime % 60).toString().padStart(2, "0")}
+      </span>
+
+      {/* Stop button */}
+      <button
+        onClick={handleMic}
+        className="ml-3 bg-orange-500 text-white px-3 py-1 rounded-full text-sm"
+      >
+        Send
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center gap-3 border rounded-full px-4 py-2 bg-white">
+      <Smile className="w-5 h-5 text-gray-500" />
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Type message..."
+        className="flex-1 outline-none text-sm"
+      />
+      <Send
+        onClick={sendMessage}
+        className="w-5 h-5 text-orange-500 cursor-pointer"
+      />
+      <Mic
+        onClick={handleMic}
+        className="w-5 h-5 text-gray-600 cursor-pointer"
+      />
+    </div>
+  )}
+</div>
             </div>
           </>
         )}
@@ -849,59 +917,70 @@ const ChatBox = () => {
 
         <div className="flex-1 overflow-y-auto">
           {activeTab === "group"
-            ? groups.map((g) => (
-              <div
-                key={g.id}
-                onClick={() => {
-                  setActiveChat({ id: g.id, type: "group" });
-                  setActiveChatName(g.name);
-                  setScreen("chat");
-                }}
-                className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-orange-200 flex items-center justify-center font-bold text-orange-700">
-                    {g.name?.charAt(0).toUpperCase()}
+            ? groups
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((g) => (
+                <div
+                  key={g.id}
+                  onClick={() => {
+                    setActiveChat({ id: g.id, type: "group" });
+                    setActiveChatName(g.name);
+                    setScreen("chat");
+                  }}
+                  className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-orange-200 flex items-center justify-center font-bold text-orange-700">
+                      {g.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <span>{g.name}</span>
                   </div>
-                  <span>{g.name}</span>
+
+                  {unreadCounts[g.id] > 0 && (
+                    <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                      {unreadCounts[g.id]}
+                    </span>
+                  )}
                 </div>
+              ))
+            : [...users, ...chatUsers]
+              .sort((a, b) => {
+                // ✅ 1. Institute Admin ALWAYS FIRST
+                if (a.role === "owner") return -1;
+                if (b.role === "owner") return 1;
 
-                {unreadCounts[g.id] > 0 && (
-                  <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-                    {unreadCounts[g.id]}
-                  </span>
-                )}
-              </div>
-            ))
-            : [...users, ...chatUsers].map((u) => (
-              <div
-                key={u.uid}
-                onClick={() => startChat(u)}
-                className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={getValidImage(u.profileImageUrl, u.name)}
-                    className="w-9 h-9 rounded-full object-cover"
-                  />
-                  <div className="flex items-center gap-2">
-                    <span>{u.name}</span>
+                // ✅ 2. Then sort alphabetically
+                return a.name.localeCompare(b.name);
+              })
+              .map((u) => (
+                <div
+                  key={u.uid}
+                  onClick={() => startChat(u)}
+                  className="px-4 py-3 border-b hover:bg-gray-100 cursor-pointer flex justify-between items-center"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={getValidImage(u.profileImageUrl, u.name)}
+                      className="w-9 h-9 rounded-full object-cover"
+                    />
+                    <div className="flex items-center gap-2">
+                      <span>{u.name}</span>
 
-                    {u.role === "outer" && (
-                      <span className="text-[10px] px-2 py-[2px] rounded-full bg-gray-200 text-gray-700">
-                        Outer
-                      </span>
-                    )}
+                      {u.role === "outer" && (
+                        <span className="text-[10px] px-2 py-[2px] rounded-full bg-gray-200 text-gray-700">
+                          Outer
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {unreadCounts[[user?.uid, u.uid].sort().join("_")] > 0 && (
-                  <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-                    {unreadCounts[[user?.uid, u.uid].sort().join("_")]}
-                  </span>
-                )}
-              </div>
-            ))}
+                  {unreadCounts[[user?.uid, u.uid].sort().join("_")] > 0 && (
+                    <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                      {unreadCounts[[user?.uid, u.uid].sort().join("_")]}
+                    </span>
+                  )}
+                </div>
+              ))}
         </div>
       </div>
     </div>

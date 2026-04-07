@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../../../firebase";
 import { useAuth } from "../../../../context/AuthContext";
-
 const PricingTransparency = ({ setStep }) => {
   const { user } = useAuth(); // logged in trainer
 
@@ -65,22 +64,37 @@ const PricingTransparency = ({ setStep }) => {
 
     fetchData();
   }, [trainerId]);
+  // Capitalize each word
+const capitalizeWords = (value) => {
+  return value.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+// Allow only alphabets + space + slash
+const onlyAlphabetsWithSlash = (value) => {
+  return value.replace(/[^A-Za-z\s/]/g, "");
+};
 
   /* ============================
      HANDLE CHANGE
   ============================ */
- const handleChange = (e) => {
+const handleChange = (e) => {
   const { name, value } = e.target;
 
   let newValue = value;
 
-  // ✅ Allow only numbers for fee fields
+  // ✅ Fee fields → numbers only
   if (
     name === "monthlyFees" ||
     name === "registrationFees" ||
     name === "uniformCost"
   ) {
     newValue = value.replace(/[^0-9]/g, "");
+  }
+
+  // ✅ Payment Methods → alphabets + slash + auto capitalize
+  if (name === "paymentMethods") {
+    newValue = onlyAlphabetsWithSlash(value);
+    newValue = capitalizeWords(newValue);
   }
 
   setFormData((prev) => ({

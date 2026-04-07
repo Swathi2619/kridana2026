@@ -2173,19 +2173,19 @@ const MyAccountPage = ({ setActiveMenu }) => {
                     </select>
 
                     {/* Session */}
-<select
-  value={sport.sessions || ""}
-  onChange={(e) =>
-    updateSport(index, "sessions", e.target.value)
-  }
-  className="border rounded-lg px-3 py-2"
->
-  <option value="">Select Session</option>
+                    <select
+                      value={sport.sessions || ""}
+                      onChange={(e) =>
+                        updateSport(index, "sessions", e.target.value)
+                      }
+                      className="border rounded-lg px-3 py-2"
+                    >
+                      <option value="">Select Session</option>
 
-  <option value="Morning">Morning</option>
-  <option value="Afternoon">Afternoon</option>
-  <option value="Evening">Evening</option>
-</select>
+                      <option value="Morning">Morning</option>
+                      <option value="Afternoon">Afternoon</option>
+                      <option value="Evening">Evening</option>
+                    </select>
 
                     {/* Timing */}
                     <input
@@ -2197,7 +2197,8 @@ const MyAccountPage = ({ setActiveMenu }) => {
                       className="border rounded-lg px-3 py-2"
                     />
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       placeholder="Fee"
                       value={sport.fee}
                       onChange={(e) =>
@@ -2206,25 +2207,44 @@ const MyAccountPage = ({ setActiveMenu }) => {
                       className="border rounded-lg px-3 py-2"
                     />
                     {/* Belt */}
-<select
-  value={sports[index]?.belt || ""}
-  onChange={(e) => {
-    const updatedSports = [...sports];
-    updatedSports[index].belt = e.target.value;
-    setSports(updatedSports);
-  }}
-  className="w-full border rounded-lg px-3 py-2"
->
-  <option value="">Select Belt</option>
-
-  <option value="White">White</option>
-  <option value="Yellow">Yellow</option>
-  <option value="Orange">Orange</option>
-  <option value="Green">Green</option>
-  <option value="Blue">Blue</option>
-  <option value="Brown">Brown</option>
-  <option value="Black">Black</option>
-</select>
+                    {/* Belt / Skill Level */}
+{sport.category === "Martial Arts" ? (
+  // ✅ Martial Arts → Show Belt
+  <select
+    value={sports[index]?.belt || ""}
+    onChange={(e) => {
+      const updatedSports = [...sports];
+      updatedSports[index].belt = e.target.value;
+      setSports(updatedSports);
+    }}
+    className="w-full border rounded-lg px-3 py-2"
+  >
+    <option value="">Select Belt</option>
+    <option value="White">White</option>
+    <option value="Yellow">Yellow</option>
+    <option value="Orange">Orange</option>
+    <option value="Green">Green</option>
+    <option value="Blue">Blue</option>
+    <option value="Brown">Brown</option>
+    <option value="Black">Black</option>
+  </select>
+) : (
+  // ✅ Other Categories → Show Skill Level
+  <select
+    value={sports[index]?.skillLevel || ""}
+    onChange={(e) => {
+      const updatedSports = [...sports];
+      updatedSports[index].skillLevel = e.target.value;
+      setSports(updatedSports);
+    }}
+    className="w-full border rounded-lg px-3 py-2"
+  >
+    <option value="">Select Skill Level</option>
+    <option value="Beginner">Beginner</option>
+    <option value="Intermediate">Intermediate</option>
+    <option value="Advanced">Advanced</option>
+  </select>
+)}
 
                     {/* Remove */}
                     <button
@@ -2270,17 +2290,27 @@ const MyAccountPage = ({ setActiveMenu }) => {
 
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Monthly Billing Date
+                      Monthly Billing Date (1–31)
                     </label>
+
                     <input
-                      type="date"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Enter day (1-31)"
                       value={editingStudent?.monthlyDate || ""}
-                      onChange={(e) =>
-                        setEditingStudent({
-                          ...editingStudent,
-                          monthlyDate: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        let value = e.target.value.replace(/\D/g, ""); // only numbers
+
+                        if (
+                          value === "" ||
+                          (Number(value) >= 1 && Number(value) <= 31)
+                        ) {
+                          setEditingStudent({
+                            ...editingStudent,
+                            monthlyDate: value,
+                          });
+                        }
+                      }}
                       className="w-full border rounded-lg px-3 py-2 focus:outline-none"
                     />
                   </div>

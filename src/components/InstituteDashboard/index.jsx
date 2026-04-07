@@ -40,7 +40,8 @@ import EventsSidebar from "./Events/EventsSidebar";
 import MyAccountPage from "./MyAccountPage";
 import Family from "./Family";
 import ComplaintHistory from "./ComplaintHistory";
-
+import AddSportsFacilitiesPage from "./AddSportsFacilitiesPage";
+import BookingsList from "./BookingsList";
 const sidebarItems = [
   "Dashboard",
   "Customers Attendance",
@@ -51,6 +52,8 @@ const sidebarItems = [
   "Fees Details",
   "Management Attendance",
   "Management Details",
+  "Sports Facilities",
+  "Bookings",
   "Salary Details",
   "Time Table",
   "Add Events",
@@ -193,6 +196,10 @@ const InstituteDashboard = () => {
         return <AddTrainerDetailsPage />;
       case "Customer Details":
         return <AddStudentDetailsPage />;
+        case "Sports Facilities":
+        return <AddSportsFacilitiesPage />;
+        case "Bookings":
+  return <BookingsList />;
       case "Add Events":
         return <EventsPage setActiveMenu={setActiveMenu} />;
       case "Sell Sports Material":
